@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>IMPOSTOR PLO</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #10b981; 
+            --impostor: #f43f5e;
+            --text: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container { width: 95%; max-width: 400px; }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 25px;
+            box-shadow: 0 20px 40px -12px rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.08);
+            animation: slideUp 0.5s ease-out;
+            text-align: center;
+        }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Título más pequeño aquí */
+        h1 { 
+            font-size: 1.6rem; 
+            margin: 0 0 15px 0; 
+            background: linear-gradient(135deg, #10b981, #38bdf8); 
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            font-weight: 800; 
+            text-transform: uppercase;
+        }
+
+        .btn {
+            background: #334155;
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: 0.2s;
+        }
+
+        .btn-main { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        .btn-banda { background: linear-gradient(135deg, #10b981, #059669); }
+        .btn-reveal { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .btn:active { transform: scale(0.97); }
+
+        .secret-box {
+            background: #0f172a;
+            height: 120px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 800;
+            margin: 15px 0;
+            border: 2px dashed #334155;
+            padding: 10px;
+            color: #38bdf8;
+        }
+
+        .revealed { border: 2px solid #38bdf8; background: rgba(56, 189, 248, 0.05); }
+        .impostor-mode { border-color: var(--impostor) !important; color: var(--impostor) !important; }
+
+        .result-box {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 15px;
+            text-align: left;
+            border: 1px solid #334155;
+            font-size: 15px;
+        }
+
+        input, textarea {
+            background: #0f172a; color: white; border: 2px solid #334155; padding: 10px;
+            border-radius: 10px; width: 100%; box-sizing: border-box; margin-bottom: 8px; outline: none; font-size: 14px;
+        }
+
+        .hidden { display: none; }
+        .label { display: block; text-align: left; font-size: 10px; color: #64748b; text-transform: uppercase; font-weight: bold; margin-bottom: 4px; }
+        .highlight { color: #38bdf8; font-weight: bold; }
+        .highlight-red { color: var(--impostor); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="setup" class="card">
+            <h1>🕵️ IMPOSTOR PLO</h1>
+            
+            <span class="label">Jugadores</span>
+            <input type="number" id="playerCount" value="7" min="3">
+
+            <span class="label">Palabras Personalizadas</span>
+            <textarea id="customWords" rows="2" placeholder="Ej: Majadito, Somó, Carnaval..."></textarea>
+            
+            <button class="btn btn-main" onclick="startGame('custom')">MODO PERSONALIZADO</button>
+            <button class="btn btn-banda" onclick="startGame('banda')">💎 LA BANDA (Amigos + Camba)</button>
+            <button class="btn" onclick="startGame('global')" style="font-size: 13px; opacity: 0.8;">🌍 MODO GLOBAL</button>
+        </div>
+
+        <div id="game" class="card hidden">
+            <h2 id="playerTitle" style="margin:0; font-size: 1.2rem;">Jugador 1</h2>
+            <p style="color: #64748b; font-size: 13px;">Toca para ver la palabra</p>
+            <div id="secretBox" onclick="toggleSecret()" class="secret-box">?</div>
+            <button id="nextBtn" class="btn btn-main hidden" onclick="nextPlayer()">SIGUIENTE JUGADOR ⮕</button>
+            <button id="finishBtn" class="btn btn-main hidden" onclick="showPlayScreen()">¡TODO LISTO!</button>
+        </div>
+
+        <div id="roundInfo" class="card hidden">
+            <h2 id="modeTitle" style="font-size: 1.2rem;">🎮 A JUGAR</h2>
+            <p id="modeDesc" style="color:#cbd5e1; font-size: 1rem;"></p>
+            
+            <button class="btn btn-reveal" id="revealBtn" onclick="revealTruth()">REVELAR VERDAD</button>
+            
+            <div id="truthBox" class="hidden">
+                <div class="result-box">
+                    <p>📍 Palabra: <span id="finalWord" class="highlight"></span></p>
+                    <p>👤 Impostor(es): <span id="finalImpostor" class="highlight-red"></span></p>
+                </div>
+                <button class="btn" onclick="location.reload()">NUEVA PARTIDA</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const banda = [
+            "Fernando", "Nicolás", "Coco", "Bruno", "Chuaca", "Mateo", "Mateo 2", "Gastelu",
+            "Camba", "Colla", "Churrasco", "Chimichurri", "Coco Burgers", "Peji", "Cojudo", 
+            "Majadito", "Cuñapé", "Somó", "Jochi", "Achachairú", "Pacumutu"
+        ];
+        const global = ["Ibai", "Spreen", "Messi", "Pizza", "TikTok", "Minecraft", "Rubius", "Bresh", "Rivers GG"];
+
+        let players = [];
+        let current = 0;
+        let isSpecialMode = false;
+        let selectedWord = "";
+
+        function startGame(type) {
+            const n = parseInt(document.getElementById('playerCount').value);
+            let pool = [];
+            if(type === 'custom') {
+                const input = document.getElementById('customWords').value;
+                if(!input.trim()) return alert("¡Escribe palabras!");
+                pool = input.split(',').map(w => w.trim());
+            } else pool = type === 'banda' ? banda : global;
+
+            selectedWord = pool[Math.floor(Math.random() * pool.length)];
+            isSpecialMode = Math.random() < 0.25;
+            const luckyIndex = Math.floor(Math.random() * n);
+            
+            players = [];
+            for(let i=0; i<n; i++) {
+                if(isSpecialMode) players.push(i === luckyIndex ? selectedWord : "ERES EL IMPOSTOR");
+                else players.push(i === luckyIndex ? "ERES EL IMPOSTOR" : selectedWord);
+            }
+            document.getElementById('setup').classList.add('hidden');
+            document.getElementById('game').classList.remove('hidden');
+            showPlayer();
+        }
+
+        function showPlayer() {
+            document.getElementById('playerTitle').innerText = "Jugador " + (current + 1);
+            const box = document.getElementById('secretBox');
+            box.innerText = "?";
+            box.classList.remove('revealed', 'impostor-mode');
+            document.getElementById('nextBtn').classList.add('hidden');
+            document.getElementById('finishBtn').classList.add('hidden');
+        }
+
+        function toggleSecret() {
+            const box = document.getElementById('secretBox');
+            box.innerText = players[current];
+            box.classList.add('revealed');
+            if(players[current] === "ERES EL IMPOSTOR") box.classList.add('impostor-mode');
+            if(current < players.length - 1) document.getElementById('nextBtn').classList.remove('hidden');
+            else document.getElementById('finishBtn').classList.remove('hidden');
+        }
+
+        function nextPlayer() { current++; showPlayer(); }
+
+        function showPlayScreen() {
+            document.getElementById('game').classList.add('hidden');
+            document.getElementById('roundInfo').classList.remove('hidden');
+            document.getElementById('modeDesc').innerText = isSpecialMode ? "🚨 ¡MODO INFILTRADO! Casi todos son impostores." : "✅ Partida Normal. Solo un infiltrado.";
+        }
+
+        function revealTruth() {
+            document.getElementById('revealBtn').classList.add('hidden');
+            document.getElementById('truthBox').classList.remove('hidden');
+            document.getElementById('finalWord').innerText = selectedWord;
+            let impostors = [];
+            players.forEach((p, i) => { if(p === "ERES EL IMPOSTOR") impostors.push("J" + (i + 1)); });
+            document.getElementById('finalImpostor').innerText = isSpecialMode ? "TODOS (Menos J" + (players.findIndex(p => p !== "ERES EL IMPOSTOR") + 1) + ")" : impostors.join(", ");
+        }
+    </script>
+</body>
+</html>
